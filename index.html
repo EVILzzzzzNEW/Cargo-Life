@@ -845,7 +845,7 @@ const MISSION_META={
  special:{color:'#ca8a04'}
 };
 // ===== セーブ =====
-const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ad=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ad=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),smth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 let PROF=null;try{const pj=JSON.parse(localStorage.getItem('cargolife_profile'));if(pj&&typeof pj.name=='string'&&pj.name.trim()&&pj.ch>=0&&pj.ch<6)PROF=pj}catch(e){}
 const VEH_ORDER=['moped','small','big','kei','family','van','supercar'];
 const LIVERIES=[
@@ -1031,6 +1031,7 @@ if(window.__threeLoadErr||typeof window.THREE==='undefined'||typeof THREE.WebGLR
 try{
 // ===== 3D基盤 =====
 const cv=$('c');
+const COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const isSoftwareGl=(()=>{try{const p=document.createElement('canvas'),g=p.getContext('webgl2')||p.getContext('webgl');if(!g)return false;const dbg=g.getExtension('WEBGL_debug_renderer_info');const r=dbg?String(g.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||''):'';return /SwiftShader|llvmpipe|Software|Microsoft Basic Render/i.test(r)}catch(e){return false}})();
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!isSoftwareGl,powerPreference:'high-performance'});
 ren.setPixelRatio(isSoftwareGl?1:Math.min(devicePixelRatio||1,2));
@@ -1074,6 +1075,9 @@ function setShadow(obj,cast,recv){if(!obj)return;obj.traverse(o=>{if(o.isMesh){i
 function rs(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
 const mats={},mat=c=>(c&&c.isMaterial)?c:(mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}))),BG=new THREE.BoxGeometry(1,1,1);
 function bx(w,h,d,c,x,y,z,p){const m=new THREE.Mesh(BG,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.receiveShadow=true;if(!isSoftwareGl&&!p&&h>.45&&y>.25&&w<60&&d<60)m.castShadow=true;(p||scene).add(m);return m}
+const SPG=new THREE.SphereGeometry(1,10,7),CYG=new THREE.CylinderGeometry(1,1,1,12);
+function sp(sx,sy,sz,c,x,y,z,p,m){const o=new THREE.Mesh(SPG,m||mat(c));o.scale.set(sx,sy,sz);o.position.set(x,y,z);(p||scene).add(o);return o}
+function cyl(r,len,c,x,y,z,p,ax){const o=new THREE.Mesh(CYG,mat(c));o.scale.set(r,len,r);o.position.set(x,y,z);if(ax=='x')o.rotation.z=PI/2;else if(ax=='z')o.rotation.x=PI/2;(p||scene).add(o);return o}
 const cc=new THREE.Color(),LW=new THREE.MeshLambertMaterial();function inst(g,m,L,castSh,recvSh){const im=new THREE.InstancedMesh(g,m,L.length),o=new THREE.Object3D();L.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3]||1,p[4]||1,p[5]||1);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(p[6]!=null)im.setColorAt(i,cc.setHex(p[6]))});if(recvSh!==false)im.receiveShadow=true;if(castSh&&!isSoftwareGl)im.castShadow=true;scene.add(im);return im}
 function instRot(g,m,L,castSh,recvSh){if(!L.length)return null;const im=new THREE.InstancedMesh(g,m,L.length),o=new THREE.Object3D();L.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(p[3]||0,p[4]||0,p[5]||0);o.scale.set(p[6]||1,p[7]||1,p[8]||1);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(p[9]!=null)im.setColorAt(i,cc.setHex(p[9]))});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;if(recvSh!==false)im.receiveShadow=true;if(castSh&&!isSoftwareGl)im.castShadow=true;scene.add(im);return im}
 const SIGNS=[];
@@ -6004,7 +6008,7 @@ const SKIN=new THREE.MeshLambertMaterial({color:0xffd7a8}),HAIR=new THREE.MeshLa
 function lg(s,x,y,z,ry){const m=new THREE.Mesh(LP,LM);m.scale.set(s,s,1);m.position.set(x,y,z);m.rotation.y=ry;ch.add(m)}
 const cargoG=new THREE.Group();
 for(let i=0;i<40;i++){const m=new THREE.Mesh(BG,PKG_MATS.S);m.visible=false;cargoG.add(m)}
-const SPG=new THREE.SphereGeometry(1,10,7),CYG=new THREE.CylinderGeometry(1,1,1,12),HLM=new THREE.MeshBasicMaterial({color:0xf4ecd0});
+const HLM=new THREE.MeshBasicMaterial({color:0xf4ecd0});
 const BEAM_GEO=new THREE.PlaneGeometry(1,1);BEAM_GEO.rotateX(-PI/2);BEAM_GEO.translate(0,0,.5);
 function makeBeamTex(dual){
  const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d');
@@ -6025,8 +6029,6 @@ function addWipers(b,ws,x1,x2,y0,len){
  }
  return list;
 }
-function sp(sx,sy,sz,c,x,y,z,p,m){const o=new THREE.Mesh(SPG,m||mat(c));o.scale.set(sx,sy,sz);o.position.set(x,y,z);p.add(o);return o}
-function cyl(r,len,c,x,y,z,p,ax){const o=new THREE.Mesh(CYG,mat(c));o.scale.set(r,len,r);o.position.set(x,y,z);if(ax=='x')o.rotation.z=PI/2;else if(ax=='z')o.rotation.x=PI/2;p.add(o);return o}
 const _vehMatC={},_vehGeoC={},_vehPlateC={};
 function vehMat(c,sh,spec){
  const s=sh||64,k=c+'_'+s+'_'+(spec||0x4b5563);
@@ -11664,8 +11666,6 @@ function mmDraw(){const pp=mode==='flight'?FLIGHT:((mode=='foot'||mode=='walkBoa
 // ===== メインループ =====
 let last=performance.now();
 // ===== 昼夜サイクル・天候・夜間照明 =====（24ゲーム時間 = 現実24分。時刻・天候は S.env に保存）
-const COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-const smth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 const SKYK=[
  [0,0x050b1c,0x0b1733,0x152548],
  [4.5,0x0b1533,0x19284f,0x2d3559],
